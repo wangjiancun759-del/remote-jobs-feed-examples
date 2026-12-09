@@ -1,0 +1,118 @@
+{
+  "name": "New remote jobs to Slack (Apify Remote Jobs Feed)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "3c9d1f40-0001-4e2a-9b13-000000000001",
+      "name": "Every day at 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/duongtuanvu1111~remote-jobs-feed/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"keywords\": [\"python\", \"django\"],\n  \"categories\": [\"programming\"],\n  \"regions\": [\"Europe\"],\n  \"onlyNew\": true,\n  \"maxJobsPerSource\": 15,\n  \"includeDescription\": false\n}",
+        "options": {
+          "timeout": 310000
+        }
+      },
+      "id": "3c9d1f40-0002-4e2a-9b13-000000000002",
+      "name": "Run Remote Jobs Feed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Apify API token (Header Auth: Authorization = Bearer <token>)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "3c9d1f40-0003-4e2a-9b13-0000000000c1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3c9d1f40-0003-4e2a-9b13-000000000003",
+      "name": "Job row (not a board error)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#remote-jobs",
+          "mode": "name"
+        },
+        "text": "=:globe_with_meridians: *{{ $json.title }}* at {{ $json.company }} ({{ $json.location || 'worldwide' }}){{ $json.compensation ? '\\n' + $json.compensation : '' }}\n{{ $json.url }} (via {{ $json.sourceName }})",
+        "otherOptions": {}
+      },
+      "id": "3c9d1f40-0004-4e2a-9b13-000000000004",
+      "name": "Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [720, -100],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day at 07:00": {
+      "main": [[{ "node": "Run Remote Jobs Feed", "type": "main", "index": 0 }]]
+    },
+    "Run Remote Jobs Feed": {
+      "main": [[{ "node": "Job row (not a board error)?", "type": "main", "index": 0 }]]
+    },
+    "Job row (not a board error)?": {
+      "main": [
+        [{ "node": "Slack", "type": "main", "index": 0 }],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
